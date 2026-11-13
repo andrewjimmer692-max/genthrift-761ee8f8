@@ -1,4 +1,4 @@
 # Roadmap
 
-- [ ] Build the thrift marketplace described in the uploaded brief, starting with the storefront and core marketplace flows.
-- [ ] Set up GitHub account access for the app; the connection request was rejected and needs the user's direction before retrying.
+- [ ] Build the thrift marketplace described in the uploaded brief: storefront, account and seller verification, listings, buying, trust, and admin workflows.
+- [ ] Set up GitHub account access for the app; the connection request was declined, so do not retry without a new request.
