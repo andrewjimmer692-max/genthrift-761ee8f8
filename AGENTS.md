@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+
+- Keep marketplace reads and writes on Lovable Cloud with explicit owner-scoped RLS, and use authenticated TanStack server functions for privileged workflows; this keeps buyer and seller data private while supporting the existing TanStack Start stack.
