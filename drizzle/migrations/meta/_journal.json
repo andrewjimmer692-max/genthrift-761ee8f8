@@ -8,6 +8,13 @@
       "when": 1794547687486,
       "tag": "0000_thrift_marketplace_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794634441564,
+      "tag": "0001_protect_member_profiles",
+      "breakpoints": true
     }
   ]
 }
