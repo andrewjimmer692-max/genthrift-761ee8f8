@@ -1,0 +1,3 @@
+CREATE UNIQUE INDEX seller_applications_instagram_unique_idx ON public.seller_applications (lower(instagram_url));
+CREATE UNIQUE INDEX seller_applications_facebook_unique_idx ON public.seller_applications (lower(facebook_url));
+CREATE POLICY "Members manage their own listing photos" ON storage.objects FOR ALL TO authenticated USING (bucket_id = 'thrift-listing-images' AND (storage.foldername(name))[1] = auth.uid()::text) WITH CHECK (bucket_id = 'thrift-listing-images' AND (storage.foldername(name))[1] = auth.uid()::text);

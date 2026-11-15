@@ -15,6 +15,20 @@
       "when": 1794634441564,
       "tag": "0001_protect_member_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794737832929,
+      "tag": "0002_secure_seller_profiles_and_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794737888898,
+      "tag": "0003_limit_role_checks_to_self",
+      "breakpoints": true
     }
   ]
 }
