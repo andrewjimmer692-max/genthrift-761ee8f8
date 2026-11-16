@@ -31,4 +31,4 @@ use the editor.
 
 ## Project architecture
 
-- Keep marketplace reads and writes on Lovable Cloud with explicit owner-scoped RLS, and use authenticated TanStack server functions for privileged workflows; this keeps buyer and seller data private while supporting the existing TanStack Start stack.
+- Keep marketplace reads and writes on Lovable Cloud with explicit owner-scoped RLS, and use authenticated TanStack server functions for privileged workflows; this keeps buyer and seller data private while supporting the existing TanStack Start stack. Keep the storefront UI in focused, reusable feature modules so each marketplace flow can be maintained and verified independently.
