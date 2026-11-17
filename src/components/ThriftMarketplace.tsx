@@ -119,12 +119,18 @@ export function ThriftMarketplace() {
   }
 
   async function toggleWishlist(product: Product) {
-    if (!requireUser("save finds")) return;
+    if (!user) {
+      requireUser("save finds");
+      return;
+    }
     const saved = wishlist.includes(product.id);
     const result = saved
-      ? await supabase.from("wishlists").delete().eq("user_id", user?.id ?? "").eq("product_id", product.id)
-      : await supabase.from("wishlists").insert({ user_id: user?.id ?? "", product_id: product.id });
-    if (result.error) return toast.error(result.error.message);
+      ? await supabase.from("wishlists").delete().eq("user_id", user.id).eq("product_id", product.id)
+      : await supabase.from("wishlists").insert({ user_id: user.id, product_id: product.id });
+    if (result.error) {
+      toast.error(result.error.message);
+      return;
+    }
     setWishlist((current) => saved ? current.filter((id) => id !== product.id) : [...current, product.id]);
   }
 
@@ -229,7 +235,7 @@ function Step({ number, title, body }: { number: string; title: string; body: st
   return <div className="grid grid-cols-[48px_1fr] gap-3"><span className="font-display text-lg text-primary">{number}</span><div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-6 text-background/65">{body}</p></div></div>;
 }
 
-function ProductDialog({ product, seller, user, saved, onClose, onWishlist, onBuy, onOffer, onRequireAuth }: { product: Product; seller?: Seller; user: User | null; saved: boolean; onClose: () => void; onWishlist: () => void; onBuy: () => void; onOffer: (amount: number) => Promise<void>; onRequireAuth: () => void }) {
+function ProductDialog({ product, seller, user, saved, onClose, onWishlist, onBuy, onOffer, onRequireAuth }: { product: Product; seller: Seller | undefined; user: User | null; saved: boolean; onClose: () => void; onWishlist: () => void; onBuy: () => void; onOffer: (amount: number) => Promise<void>; onRequireAuth: () => void }) {
   const [showOffer, setShowOffer] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [offer, setOffer] = useState("");
@@ -245,7 +251,6 @@ function AppPanel({ panel, user, authMode, setAuthMode, busy, setBusy, cart, set
   const [sellerApplication, setSellerApplication] = useState<Database["public"]["Tables"]["seller_applications"]["Row"] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [notice, setNotice] = useState("");
-  const [selectedProduct, setSelectedProduct] = useState("");
   const [adminQueue, setAdminQueue] = useState<Database["public"]["Tables"]["seller_applications"]["Row"][]>([]);
   const [reportQueue, setReportQueue] = useState<Database["public"]["Tables"]["reports"]["Row"][]>([]);
 
@@ -277,7 +282,7 @@ function AppPanel({ panel, user, authMode, setAuthMode, busy, setBusy, cart, set
     });
   }, [panel, isAdmin]);
 
-  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+  async function submitAuth(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
@@ -305,11 +310,11 @@ function AppPanel({ panel, user, authMode, setAuthMode, busy, setBusy, cart, set
 
   async function submitSeller(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user) return onRequireAuth();
+    if (!user) { onRequireAuth(); return; }
     const form = new FormData(event.currentTarget);
     const instagram = String(form.get("instagram") ?? "").trim();
     const facebook = String(form.get("facebook") ?? "").trim();
-    if (!validSellerSocialProfiles(instagram, facebook)) return toast.error("Add valid Instagram and Facebook profile links.");
+    if (!validSellerSocialProfiles(instagram, facebook)) { toast.error("Add valid Instagram and Facebook profile links."); return; }
     const code = `THRIFT-${Math.floor(10000 + Math.random() * 90000)}`;
     setBusy(true);
     const { error } = await supabase.from("seller_applications").insert({ user_id: user.id, full_name: String(form.get("full_name") ?? ""), phone: String(form.get("phone") ?? ""), pickup_address: String(form.get("address") ?? ""), instagram_url: instagram, facebook_url: facebook, verification_code: code });
@@ -319,19 +324,20 @@ function AppPanel({ panel, user, authMode, setAuthMode, busy, setBusy, cart, set
     }
     const { error: storefrontError } = await supabase.from("seller_profiles").upsert({ user_id: user.id, store_name: String(form.get("store") ?? ""), bio: String(form.get("bio") ?? ""), instagram_url: instagram, facebook_url: facebook }, { onConflict: "user_id" });
     setBusy(false);
-    if (storefrontError) return toast.error(storefrontError.message);
+    if (storefrontError) { toast.error(storefrontError.message); return; }
     setSellerApplication({ id: "", user_id: user.id, full_name: String(form.get("full_name") ?? ""), phone: String(form.get("phone") ?? ""), pickup_address: String(form.get("address") ?? ""), instagram_url: instagram, facebook_url: facebook, verification_code: code, verification_status: "pending", admin_note: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     toast.success("Seller application received.");
   }
 
   async function addListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user) return onRequireAuth();
-    const form = new FormData(event.currentTarget);
+    if (!user) { onRequireAuth(); return; }
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     setBusy(true);
     const { error } = await supabase.from("products").insert({ seller_user_id: user.id, title: String(form.get("title") ?? ""), brand: String(form.get("brand") ?? "Vintage"), size: String(form.get("size") ?? "One size"), condition: String(form.get("condition") ?? "Good"), color: String(form.get("color") ?? "Multi"), price_inr: Number(form.get("price")), description: String(form.get("description") ?? ""), status: "draft" });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(sellerApplication?.verification_status === "verified" ? "Listing saved as a draft." : "Draft saved. Seller verification is needed before publishing.");
     const refreshed = await supabase.from("products").select("*").eq("seller_user_id", user.id).order("created_at", { ascending: false });
     setProducts(refreshed.data ?? []);
@@ -341,14 +347,14 @@ function AppPanel({ panel, user, authMode, setAuthMode, busy, setBusy, cart, set
 
   async function checkout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user) return onRequireAuth();
+    if (!user) { onRequireAuth(); return; }
     const form = new FormData(event.currentTarget);
     setBusy(true);
     const address = { full_name: String(form.get("name") ?? ""), phone: String(form.get("phone") ?? ""), address: String(form.get("address") ?? ""), city: String(form.get("city") ?? ""), postal_code: String(form.get("postal") ?? "") };
     const results = await Promise.all(cart.map(async (product) => supabase.rpc("create_cod_order", { p_product_id: product.id, p_shipping_address: address })));
     setBusy(false);
     const failed = results.find((result) => result.error);
-    if (failed?.error) return toast.error(failed.error.message);
+    if (failed?.error) { toast.error(failed.error.message); return; }
     setCart([]);
     toast.success("Order placed. This order is pay-on-delivery; payment processing is not handled here.");
     onClose();
