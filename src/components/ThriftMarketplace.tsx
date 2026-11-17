@@ -119,12 +119,18 @@ export function ThriftMarketplace() {
   }
 
   async function toggleWishlist(product: Product) {
-    if (!requireUser("save finds")) return;
+    if (!user) {
+      requireUser("save finds");
+      return;
+    }
     const saved = wishlist.includes(product.id);
     const result = saved
-      ? await supabase.from("wishlists").delete().eq("user_id", user?.id ?? "").eq("product_id", product.id)
-      : await supabase.from("wishlists").insert({ user_id: user?.id ?? "", product_id: product.id });
-    if (result.error) return toast.error(result.error.message);
+      ? await supabase.from("wishlists").delete().eq("user_id", user.id).eq("product_id", product.id)
+      : await supabase.from("wishlists").insert({ user_id: user.id, product_id: product.id });
+    if (result.error) {
+      toast.error(result.error.message);
+      return;
+    }
     setWishlist((current) => saved ? current.filter((id) => id !== product.id) : [...current, product.id]);
   }
 
@@ -229,7 +235,7 @@ function Step({ number, title, body }: { number: string; title: string; body: st
   return <div className="grid grid-cols-[48px_1fr] gap-3"><span className="font-display text-lg text-primary">{number}</span><div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-6 text-background/65">{body}</p></div></div>;
 }
 
-function ProductDialog({ product, seller, user, saved, onClose, onWishlist, onBuy, onOffer, onRequireAuth }: { product: Product; seller?: Seller; user: User | null; saved: boolean; onClose: () => void; onWishlist: () => void; onBuy: () => void; onOffer: (amount: number) => Promise<void>; onRequireAuth: () => void }) {
+function ProductDialog({ product, seller, user, saved, onClose, onWishlist, onBuy, onOffer, onRequireAuth }: { product: Product; seller: Seller | undefined; user: User | null; saved: boolean; onClose: () => void; onWishlist: () => void; onBuy: () => void; onOffer: (amount: number) => Promise<void>; onRequireAuth: () => void }) {
   const [showOffer, setShowOffer] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [offer, setOffer] = useState("");
@@ -277,7 +283,7 @@ function AppPanel({ panel, user, authMode, setAuthMode, busy, setBusy, cart, set
     });
   }, [panel, isAdmin]);
 
-  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+  async function submitAuth(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
@@ -327,7 +333,8 @@ function AppPanel({ panel, user, authMode, setAuthMode, busy, setBusy, cart, set
   async function addListing(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return onRequireAuth();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     setBusy(true);
     const { error } = await supabase.from("products").insert({ seller_user_id: user.id, title: String(form.get("title") ?? ""), brand: String(form.get("brand") ?? "Vintage"), size: String(form.get("size") ?? "One size"), condition: String(form.get("condition") ?? "Good"), color: String(form.get("color") ?? "Multi"), price_inr: Number(form.get("price")), description: String(form.get("description") ?? ""), status: "draft" });
     setBusy(false);
