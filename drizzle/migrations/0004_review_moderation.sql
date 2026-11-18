@@ -1,0 +1,10 @@
+ALTER TABLE public.reviews ADD COLUMN moderation_status text NOT NULL DEFAULT 'pending' CHECK (moderation_status IN ('pending', 'approved', 'rejected'));
+UPDATE public.reviews SET moderation_status = 'approved';
+DROP POLICY IF EXISTS "Published reviews are public" ON public.reviews;
+CREATE POLICY "Approved reviews are public" ON public.reviews FOR SELECT TO anon, authenticated USING (moderation_status = 'approved');
+CREATE POLICY "Buyers can read their own reviews" ON public.reviews FOR SELECT TO authenticated USING (buyer_user_id = auth.uid());
+CREATE POLICY "Admins can read all reviews" ON public.reviews FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'));
+GRANT UPDATE (moderation_status) ON public.reviews TO authenticated;
+GRANT DELETE ON public.reviews TO authenticated;
+CREATE POLICY "Admins can moderate reviews" ON public.reviews FOR UPDATE TO authenticated USING (public.has_role(auth.uid(), 'admin')) WITH CHECK (public.has_role(auth.uid(), 'admin'));
+CREATE POLICY "Admins can remove reviews" ON public.reviews FOR DELETE TO authenticated USING (public.has_role(auth.uid(), 'admin'));

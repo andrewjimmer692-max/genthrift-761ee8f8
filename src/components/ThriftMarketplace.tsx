@@ -28,12 +28,21 @@ import editorialImage from "@/assets/thrift-editorial.jpg";
 
 type Product = Database["public"]["Tables"]["products"]["Row"];
 type Category = Database["public"]["Tables"]["categories"]["Row"];
+type Order = Database["public"]["Tables"]["orders"]["Row"];
+type OrderItem = Database["public"]["Tables"]["order_items"]["Row"];
+type Offer = Database["public"]["Tables"]["offers"]["Row"];
+type Review = Database["public"]["Tables"]["reviews"]["Row"];
 type User = { id: string; email?: string; user_metadata?: Record<string, unknown> };
 type Seller = {
   user_id: string;
   store_name: string;
   verification_status: string;
   trust_score: number;
+  response_rate: number;
+  completed_orders: number;
+  average_rating: number;
+  instagram_url: string | null;
+  facebook_url: string | null;
 };
 
 const previewItems = [
@@ -50,6 +59,7 @@ export function ThriftMarketplace() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [sellers, setSellers] = useState<Record<string, Seller>>({});
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const [followedSellers, setFollowedSellers] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -70,8 +80,13 @@ export function ThriftMarketplace() {
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user as User | null);
-      if (!session) setWishlist([]);
-      else void loadWishlist(session.user.id);
+      if (!session) {
+        setWishlist([]);
+        setFollowedSellers([]);
+      } else {
+        void loadWishlist(session.user.id);
+        void loadFollowedSellers(session.user.id);
+      }
     });
     void loadCatalog();
     return () => {
@@ -83,6 +98,37 @@ export function ThriftMarketplace() {
   async function loadWishlist(userId: string) {
     const { data } = await supabase.from("wishlists").select("product_id").eq("user_id", userId);
     setWishlist((data ?? []).map((item) => item.product_id));
+  }
+
+  async function loadFollowedSellers(userId: string) {
+    const { data } = await supabase
+      .from("follows")
+      .select("seller_user_id")
+      .eq("follower_user_id", userId);
+    setFollowedSellers((data ?? []).map((row) => row.seller_user_id));
+  }
+
+  async function toggleFollow(sellerId: string) {
+    if (!user) {
+      setPanel("auth");
+      setAuthMode("sign-in");
+      return;
+    }
+    const isFollowing = followedSellers.includes(sellerId);
+    const result = isFollowing
+      ? await supabase
+          .from("follows")
+          .delete()
+          .eq("follower_user_id", user.id)
+          .eq("seller_user_id", sellerId)
+      : await supabase.from("follows").insert({ follower_user_id: user.id, seller_user_id: sellerId });
+    if (result.error) toast.error(result.error.message);
+    else {
+      setFollowedSellers((current) =>
+        isFollowing ? current.filter((id) => id !== sellerId) : [...current, sellerId],
+      );
+      toast.success(isFollowing ? "Seller unfollowed." : "You’re following this seller.");
+    }
   }
 
   async function loadCatalog() {
@@ -101,7 +147,9 @@ export function ThriftMarketplace() {
     if (sellerIds.length) {
       const { data } = await supabase
         .from("seller_profiles")
-        .select("user_id, store_name, verification_status, trust_score")
+        .select(
+          "user_id, store_name, verification_status, trust_score, response_rate, completed_orders, average_rating, instagram_url, facebook_url",
+        )
         .in("user_id", sellerIds);
       setSellers(
         Object.fromEntries((data ?? []).map((seller) => [seller.user_id, seller as Seller])),
@@ -649,8 +697,10 @@ export function ThriftMarketplace() {
           product={selected}
           seller={sellers[selected.seller_user_id]}
           user={user}
+          following={followedSellers.includes(selected.seller_user_id)}
           onClose={() => setSelected(null)}
           onWishlist={() => void toggleWishlist(selected)}
+          onFollow={() => void toggleFollow(selected.seller_user_id)}
           onRequireAuth={() => {
             setSelected(null);
             setPanel("auth");
@@ -724,8 +774,10 @@ function ProductDialog({
   seller,
   user,
   saved,
+  following,
   onClose,
   onWishlist,
+  onFollow,
   onBuy,
   onOffer,
   onRequireAuth,
@@ -734,8 +786,10 @@ function ProductDialog({
   seller: Seller | undefined;
   user: User | null;
   saved: boolean;
+  following: boolean;
   onClose: () => void;
   onWishlist: () => void;
+  onFollow: () => void;
   onBuy: () => void;
   onOffer: (amount: number) => Promise<void>;
   onRequireAuth: () => void;
@@ -745,6 +799,22 @@ function ProductDialog({
   const [offer, setOffer] = useState("");
   const [message, setMessage] = useState("");
   const [report, setReport] = useState("");
+  const [reviews, setReviews] = useState<Review[]>([]);
+  useEffect(() => {
+    let active = true;
+    void supabase
+      .from("reviews")
+      .select("*")
+      .eq("product_id", product.id)
+      .eq("moderation_status", "approved")
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (active) setReviews(data ?? []);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product.id]);
   return (
     <Modal title={product.title} onClose={onClose}>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -775,7 +845,40 @@ function ProductDialog({
                 ? `Verified seller · ${seller.trust_score}/100 trust score`
                 : "Seller details shared after sign-in"}
             </p>
+            {seller?.verification_status === "verified" && (
+              <>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {seller.average_rating.toFixed(1)} / 5 · {seller.completed_orders} completed sales · {seller.response_rate}% response rate
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                  <Button size="sm" variant="outline" onClick={onFollow}>
+                    {following ? "Following" : "Follow shop"}
+                  </Button>
+                  {seller.instagram_url && (
+                    <a href={seller.instagram_url} target="_blank" rel="noreferrer" className="underline underline-offset-4">Instagram</a>
+                  )}
+                  {seller.facebook_url && (
+                    <a href={seller.facebook_url} target="_blank" rel="noreferrer" className="underline underline-offset-4">Facebook</a>
+                  )}
+                </div>
+              </>
+            )}
           </div>
+          <section className="mt-5 border-b border-border pb-4">
+            <h3 className="font-display text-xl font-semibold">Buyer reviews</h3>
+            {reviews.length ? (
+              <div className="mt-3 space-y-3">
+                {reviews.map((review) => (
+                  <article key={review.id} className="border-t border-border pt-3">
+                    <p className="text-sm font-medium">{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)} · Verified purchase</p>
+                    {review.body && <p className="mt-1 text-sm text-muted-foreground">{review.body}</p>}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-muted-foreground">No approved reviews yet.</p>
+            )}
+          </section>
           <div className="mt-auto space-y-2 pt-5">
             <Button className="w-full rounded-none" onClick={onBuy}>
               Add to bag <ShoppingBag />
@@ -799,8 +902,10 @@ function ProductDialog({
                 onSubmit={(event) => {
                   event.preventDefault();
                   const value = Number(offer);
-                  if (!isValidOffer(value, product.price_inr))
-                    return toast.error("Enter an offer below the listed price.");
+                  if (!isValidOffer(value, product.price_inr)) {
+                    toast.error("Enter an offer below the listed price.");
+                    return;
+                  }
                   void onOffer(value);
                   setShowOffer(false);
                 }}
@@ -949,7 +1054,9 @@ function AppPanel({
 }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Database["public"]["Tables"]["orders"]["Row"][]>([]);
-  const [offers, setOffers] = useState<Database["public"]["Tables"]["offers"]["Row"][]>([]);
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [sellerApplication, setSellerApplication] = useState<
     Database["public"]["Tables"]["seller_applications"]["Row"] | null
   >(null);
@@ -961,6 +1068,7 @@ function AppPanel({
   const [reportQueue, setReportQueue] = useState<Database["public"]["Tables"]["reports"]["Row"][]>(
     [],
   );
+  const [listingQueue, setListingQueue] = useState<Product[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -974,12 +1082,16 @@ function AppPanel({
       supabase.from("offers").select("*").order("created_at", { ascending: false }),
       supabase.from("seller_applications").select("*").eq("user_id", user.id).maybeSingle(),
       supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }),
-    ]).then(([productResult, orderResult, offerResult, applicationResult, adminResult]) => {
+      supabase.from("order_items").select("*").order("created_at", { ascending: false }),
+      supabase.from("reviews").select("*").order("created_at", { ascending: false }),
+    ]).then(([productResult, orderResult, offerResult, applicationResult, adminResult, itemResult, reviewResult]) => {
       setProducts(productResult.data ?? []);
       setOrders(orderResult.data ?? []);
       setOffers(offerResult.data ?? []);
       setSellerApplication(applicationResult.data);
       setIsAdmin(adminResult.data === true);
+      setOrderItems(itemResult.data ?? []);
+      setReviews(reviewResult.data ?? []);
     });
   }, [user]);
 
@@ -992,9 +1104,16 @@ function AppPanel({
         .neq("verification_status", "verified")
         .order("created_at"),
       supabase.from("reports").select("*").in("status", ["open", "reviewing"]).order("created_at"),
-    ]).then(([applications, reports]) => {
+      supabase.from("reviews").select("*").neq("moderation_status", "approved").order("created_at"),
+      supabase.from("products").select("*").eq("status", "pending").order("created_at"),
+    ]).then(([applications, reports, reviewRows, listingRows]) => {
       setAdminQueue(applications.data ?? []);
       setReportQueue(reports.data ?? []);
+      setReviews((current) => {
+        const approved = current.filter((review) => review.moderation_status === "approved");
+        return [...approved, ...(reviewRows.data ?? [])];
+      });
+      setListingQueue(listingRows.data ?? []);
     });
   }, [panel, isAdmin]);
 
@@ -1060,11 +1179,12 @@ function AppPanel({
       });
     if (error) {
       setBusy(false);
-      return toast.error(
+      toast.error(
         error.code === "23505"
           ? "That social profile is already linked to a seller account."
           : error.message,
       );
+      return;
     }
     const { error: storefrontError } = await supabase
       .from("seller_profiles")
@@ -1604,6 +1724,55 @@ function AppPanel({
                 </Button>
               </div>
             ))}
+          </section>
+          <section>
+            <h3 className="font-display text-2xl font-semibold">Listings to review</h3>
+            {listingQueue.map((product) => (
+              <div key={product.id} className="border-b border-border py-4 text-sm">
+                <p className="font-semibold">{product.title} · {money(product.price_inr)}</p>
+                <p className="my-1 text-muted-foreground">{product.brand} · {product.condition} · {product.size}</p>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={async () => {
+                    const { error } = await supabase.from("products").update({ status: "published" }).eq("id", product.id);
+                    if (error) toast.error(error.message);
+                    else { setListingQueue((rows) => rows.filter((row) => row.id !== product.id)); toast.success("Listing published."); }
+                  }}>Approve</Button>
+                  <Button size="sm" variant="outline" onClick={async () => {
+                    const { error } = await supabase.from("products").update({ status: "rejected" }).eq("id", product.id);
+                    if (error) toast.error(error.message);
+                    else { setListingQueue((rows) => rows.filter((row) => row.id !== product.id)); toast.success("Listing declined."); }
+                  }}>Decline</Button>
+                </div>
+              </div>
+            ))}
+            {!listingQueue.length && <p className="py-3 text-sm text-muted-foreground">No listings need review.</p>}
+          </section>
+          <section>
+            <h3 className="font-display text-2xl font-semibold">Reviews to moderate</h3>
+            {reviews.filter((review) => review.moderation_status !== "approved").map((review) => (
+              <div key={review.id} className="border-b border-border py-4 text-sm">
+                <p className="font-medium">{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</p>
+                {review.body && <p className="my-2 text-muted-foreground">{review.body}</p>}
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={async () => {
+                    const { error } = await supabase.from("reviews").update({ moderation_status: "approved" }).eq("id", review.id);
+                    if (error) toast.error(error.message);
+                    else { setReviews((rows) => rows.map((row) => row.id === review.id ? { ...row, moderation_status: "approved" } : row)); toast.success("Review approved."); }
+                  }}>Approve</Button>
+                  <Button size="sm" variant="outline" onClick={async () => {
+                    const { error } = await supabase.from("reviews").update({ moderation_status: "rejected" }).eq("id", review.id);
+                    if (error) toast.error(error.message);
+                    else { setReviews((rows) => rows.map((row) => row.id === review.id ? { ...row, moderation_status: "rejected" } : row)); toast.success("Review declined."); }
+                  }}>Decline</Button>
+                  <Button size="sm" variant="ghost" onClick={async () => {
+                    const { error } = await supabase.from("reviews").delete().eq("id", review.id);
+                    if (error) toast.error(error.message);
+                    else { setReviews((rows) => rows.filter((row) => row.id !== review.id)); toast.success("Review removed."); }
+                  }}>Remove</Button>
+                </div>
+              </div>
+            ))}
+            {!reviews.some((review) => review.moderation_status !== "approved") && <p className="py-3 text-sm text-muted-foreground">No reviews need review.</p>}
           </section>
         </div>
       )}

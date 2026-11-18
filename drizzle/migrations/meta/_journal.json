@@ -29,6 +29,20 @@
       "when": 1794737888898,
       "tag": "0003_limit_role_checks_to_self",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794978797921,
+      "tag": "0004_review_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794978842398,
+      "tag": "0005_secure_offer_responses",
+      "breakpoints": true
     }
   ]
 }

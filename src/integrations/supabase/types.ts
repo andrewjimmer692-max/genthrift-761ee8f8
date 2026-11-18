@@ -394,6 +394,7 @@ export type Database = {
           buyer_user_id: string
           created_at: string
           id: string
+          moderation_status: string
           order_id: string
           photo_urls: string[]
           product_id: string
@@ -405,6 +406,7 @@ export type Database = {
           buyer_user_id: string
           created_at?: string
           id?: string
+          moderation_status?: string
           order_id: string
           photo_urls?: string[]
           product_id: string
@@ -416,6 +418,7 @@ export type Database = {
           buyer_user_id?: string
           created_at?: string
           id?: string
+          moderation_status?: string
           order_id?: string
           photo_urls?: string[]
           product_id?: string
