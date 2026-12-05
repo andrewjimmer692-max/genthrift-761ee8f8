@@ -1,7 +1,8 @@
 # Roadmap
 
 - [ ] Complete Thrift's public storefront, catalog discovery, item pages, and buyer sign-in/account flows.
-- [ ] Complete seller onboarding and verification, listing management, order handling, and buyer protection status flows.
-- [ ] Complete offers, wishlists/follows, reviews, buyer-seller messaging, reports, and admin moderation.
-- [ ] Fix profile email exposure; test public browsing and authenticated buyer/seller workflows, and document payment/OTP setup still needed.
-- [ ] Connect project code to GitHub after implementation; the owner must complete the Git sync action in Project settings.- [ ] Review audience-growth options for Thrift after the marketplace is ready.
+- [ ] Let sellers publish clothing listings immediately and finish seller management dashboards.
+- [ ] Finish buyer/seller workflows and a role-gated admin dashboard for andrewjimmer692@gmail.com.
+- [ ] Test public browsing and authenticated buyer/seller/admin workflows; document payment, phone verification, and image-access setup still needed.
+- [ ] Confirm the requested GitHub connection mode and complete the available connection step; Git Sync may require the project owner in settings.
+- [ ] Review audience-growth options for Thrift after the marketplace is ready.
