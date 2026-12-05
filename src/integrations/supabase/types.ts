@@ -22,6 +22,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -45,6 +46,7 @@ export type Database = {
           id: string
           seller_user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_user_id: string
@@ -69,6 +71,7 @@ export type Database = {
           recipient_user_id: string
           sender_user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -107,6 +110,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -139,6 +143,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_user_id: string
           counter_inr?: number | null
@@ -181,6 +186,7 @@ export type Database = {
           product_id: string
           title_snapshot: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -225,11 +231,12 @@ export type Database = {
           payment_method: string
           payment_status: string
           seller_user_id: string
-          shipping_address: Json
+          shipping_address: NonNullable<Json>
           total_inr: number
           tracking_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           buyer_user_id: string
           created_at?: string
@@ -238,7 +245,7 @@ export type Database = {
           payment_method?: string
           payment_status?: string
           seller_user_id: string
-          shipping_address: Json
+          shipping_address: NonNullable<Json>
           total_inr: number
           tracking_number?: string | null
           updated_at?: string
@@ -251,7 +258,7 @@ export type Database = {
           payment_method?: string
           payment_status?: string
           seller_user_id?: string
-          shipping_address?: Json
+          shipping_address?: NonNullable<Json>
           total_inr?: number
           tracking_number?: string | null
           updated_at?: string
@@ -276,6 +283,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brand?: string
           category_id?: string | null
@@ -330,6 +338,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           city?: string | null
@@ -360,6 +369,7 @@ export type Database = {
           seller_user_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -401,6 +411,7 @@ export type Database = {
           rating: number
           seller_user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           buyer_user_id: string
@@ -457,6 +468,7 @@ export type Database = {
           verification_code: string
           verification_status: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           created_at?: string
@@ -503,6 +515,7 @@ export type Database = {
           user_id: string
           verification_status: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           average_rating?: number
@@ -542,6 +555,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -563,6 +577,7 @@ export type Database = {
           product_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
