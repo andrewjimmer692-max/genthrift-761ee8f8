@@ -43,6 +43,20 @@
       "when": 1794978842398,
       "tag": "0005_secure_offer_responses",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796625877469,
+      "tag": "0006_enable_instant_seller_publishing_and_admin_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796625964987,
+      "tag": "0007_protect_reserved_listing_status",
+      "breakpoints": true
     }
   ]
 }
