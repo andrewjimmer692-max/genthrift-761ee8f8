@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { canPublishListing, isValidOffer, validSellerSocialProfiles } from "@/lib/marketplace-rules";
-
-describe("seller social profile requirements", () => {
-  it("requires Instagram and Facebook profile URLs", () => {
-    expect(validSellerSocialProfiles("https://instagram.com/thriftfinds", "https://facebook.com/thriftfinds")).toBe(true);
-    expect(validSellerSocialProfiles("https://instagram.com/thriftfinds", "")).toBe(false);
-    expect(validSellerSocialProfiles("", "https://facebook.com/thriftfinds")).toBe(false);
-  });
-});
+import { canPublishListing, canSellerManageListing, isValidOffer } from "@/lib/marketplace-rules";
 
 describe("seller publication access", () => {
-  it("only allows verified sellers to publish", () => {
-    expect(canPublishListing("verified")).toBe(true);
-    expect(canPublishListing("pending")).toBe(false);
-    expect(canPublishListing("rejected")).toBe(false);
+  it("allows sellers to publish immediately without verification", () => {
+    expect(canPublishListing("pending")).toBe(true);
+    expect(canPublishListing("rejected")).toBe(true);
+    expect(canPublishListing(null)).toBe(true);
+    expect(canPublishListing(undefined)).toBe(true);
+  });
+
+  it("lets sellers manage drafts and live listings, but not items reserved by orders", () => {
+    expect(canSellerManageListing("draft")).toBe(true);
+    expect(canSellerManageListing("published")).toBe(true);
+    expect(canSellerManageListing("reserved")).toBe(false);
   });
 });
 

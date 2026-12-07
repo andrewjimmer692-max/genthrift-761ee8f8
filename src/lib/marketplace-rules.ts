@@ -1,10 +1,9 @@
-export function validSellerSocialProfiles(instagramUrl: string, facebookUrl: string): boolean {
-  return /^https?:\/\/(www\.)?instagram\.com\//i.test(instagramUrl.trim())
-    && /^https?:\/\/(www\.)?facebook\.com\//i.test(facebookUrl.trim());
+export function canPublishListing(_verificationStatus?: string | null): boolean {
+  return true;
 }
 
-export function canPublishListing(verificationStatus: string | null | undefined): boolean {
-  return verificationStatus === "verified";
+export function canSellerManageListing(status: string): boolean {
+  return status === "draft" || status === "published";
 }
 
 export function isValidOffer(amount: number, askingPrice: number): boolean {
